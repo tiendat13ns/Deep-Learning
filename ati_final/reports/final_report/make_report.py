@@ -369,7 +369,7 @@ COVER = {
     "Hanoi, [Month YYYY]": "Hanoi, November 2026",
 }
 # The group representative (submitter) is marked with *, as the template asks.
-MEMBERS = [("Nguyễn Quốc Khanh", "2301140051"), ("Đinh Tiến Đạt*", "2301140022"), ("Nguyễn Duy Anh", "2301140006")]
+MEMBERS = [("Nguyễn Quốc Khanh*", "2301140051"), ("Đinh Tiến Đạt", "2301140022"), ("Nguyễn Duy Anh", "2301140006")]
 for p_el in body.iter(qn("w:p")):
     for old, new in COVER.items():
         replace_in_paragraph(p_el, old, new)
@@ -1014,29 +1014,38 @@ for line in [
 H1("Appendix B  Member Contributions")
 table("contrib", "Contribution of each member.", [
     ["Student ID", "Full name", "Main tasks", "%"],
-    ["2301140022", "Đinh Tiến Đạt*", "Running the notebooks and models: TF-IDF + LR, BiLSTM and PhoBERT training "
-                                    "and the Midterm analyses (notebooks 02–05); extra seeds, bootstrap and error "
-                                    "audit (notebook 07); Final report writing; submission package", "34"],
-    ["2301140051", "Nguyễn Quốc Khanh", "Outputs and evaluation: metrics (src/metrics.py), result tables, saved "
-                                       "predictions and figures; RQ1 threshold calibration and frozen evaluation "
-                                       "(notebook 06, unit tests); Midterm presentation", "33"],
-    ["2301140006", "Nguyễn Duy Anh", "Research: dataset paper and related work; dataset analysis (EDA, notebook 01); "
-                                    "Midterm report; Midterm slides", "33"],
+    ["2301140051", "Nguyễn Quốc Khanh*", "Outputs and evaluation: metrics (src/metrics.py), result tables, "
+                                        "saved predictions and figures; RQ1 threshold calibration and frozen "
+                                        "evaluation (notebook 06, unit tests); Final report: Results; Midterm "
+                                        "presentation; submission package", "34"],
+    ["2301140022", "Đinh Tiến Đạt", "Running the notebooks and models: TF-IDF + LR, BiLSTM and PhoBERT training "
+                                   "(notebooks 02–04); RQ1 extra seeds and bootstrap (notebook 07); Final report: "
+                                   "Methods, Limitations and Conclusion; reproducibility (README, configs)", "33"],
+    ["2301140006", "Nguyễn Duy Anh", "Research: dataset paper, related work and references; dataset analysis (EDA, "
+                                    "notebook 01) and Midterm questions (notebook 05); RQ1 error audit (notebook 07); "
+                                    "Final report: Introduction, Background, Error Analysis; Midterm report and slides",
+     "33"],
     ["", "**Total**", "", "**100**"],
 ], [2.4, 3.2, 9.2, 1.2], align=["left", "left", "left", "center"], size=10,
-      note="* Group representative (submitter). The group agreed on equal contributions; as percentages must be "
-           "whole numbers summing to 100, they are recorded as 34 / 33 / 33.")
+      note="* Group representative (submitter). The work was shared equally; as percentages must be whole numbers "
+           "summing to 100, they are recorded as 34 / 33 / 33.")
 H1("Appendix C  Use of Generative AI Tools")
+P("We used one AI coding assistant throughout the project. The group chose the design of the study around the "
+  "research question of the brief (models, data protocol, thresholds, seeds, scope), ran the experiments on its own machine, "
+  "reviewed the outputs and decided what to report. The assistant was used for the tasks below.")
+AI_TOOL = "Claude Code (Anthropic), Claude Opus models, 2026"
 table("ai", "Generative AI tools used in this project.", [
     ["Tool", "Purpose", "Sections or files affected"],
-    ["Claude Code (Anthropic), Claude Opus models, 2026",
-     "Writing and debugging analysis and training code; drafting notebooks; running the RQ1 robustness analysis; "
-     "a first coding of the error-audit cases (paraphrases and causes), for which the sampled comment texts were "
-     "shown to the assistant; drafting figures and the text of this report.",
-     "src/, notebooks/ 05–07, reports/, results/rq1/error_analysis/annotations.csv, all sections of this report"],
-], [4.0, 7.0, 5.0], align=["left"] * 3, size=10,
+    [AI_TOOL, "Programming assistant: writing, debugging and testing analysis and training code and notebooks "
+              "to the group's specification", "src/, notebooks 05–07, tests/, reports/final_report/"],
+    [AI_TOOL, "Analysis assistant: running the RQ1 robustness analysis and proposing a first coding of the 80 "
+              "audited error cases (causes and English paraphrases); the sampled comment texts were shown to the "
+              "assistant for this (Section 7.2)", "results/rq1/, Section 6"],
+    [AI_TOOL, "Writing assistant: drafting figures and text, language editing and formatting on the template",
+     "Sections 1–7, appendices, figures"],
+], [3.6, 7.6, 4.8], align=["left"] * 3, size=10,
       note="The group remains responsible for every claim, number and citation. All numbers are produced by the "
-           "submitted code.")
+           "submitted code from the saved predictions.")
 H1("Appendix D  Per-Label Results", page_break=True)
 lrow = [["Label", "Tier", "Train pos.", "Val pos.", "τ^{*}_{k}", "F1 fixed", "F1 global", "F1 per-label", "AP"]]
 plm = pd.read_csv(RQ1 / "tables" / "per_label_metrics.csv")
