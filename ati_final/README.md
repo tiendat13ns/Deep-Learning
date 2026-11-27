@@ -10,7 +10,7 @@ Advanced Topics in Information Technology 2026 · Class 62FIT4ATI-CLC02 · Group
 
 GitHub repository: https://github.com/tiendat13ns/Deep-Learning (folder `ati_final/`)
 
-**Task.** Fine-grained multi-label emotion recognition on ViGoEmotions (Tran et al., EACL 2026): 20,664 Vietnamese social-media comments, 27 emotions plus `neutral`, 28 labels.
+**Task.** Fine-grained multi-label emotion recognition on ViGoEmotions (Hung et al., EACL 2026): 20,664 Vietnamese social-media comments, 27 emotions plus `neutral`, 28 labels.
 **Midterm.** Three baselines: TF-IDF + logistic regression, BiLSTM and PhoBERT-base.
 **Final (RQ1).** *Is a single uniform decision threshold (τ = 0.5) optimal across all labels under class imbalance?* We decode the same PhoBERT probabilities with a fixed 0.5, one global threshold and one threshold per label (both tuned on validation only and frozen before test inference), check the differences with a paired bootstrap and two extra training seeds, and audit the errors.
 
@@ -130,4 +130,4 @@ The other four PhoBERT runs of the Midterm ablation (emoji kept or converted, pl
 
 ## Reference
 
-H. Q. Tran, N. T. Pham, S. T. Luu, and K. V. Nguyen, "ViGoEmotions: A benchmark dataset for fine-grained emotion detection on Vietnamese texts," in *Proc. EACL*, vol. 1, 2026, pp. 2805–2831, doi: 10.18653/v1/2026.eacl-long.129.
+T. Q. Hung, P. T. Nam, S. T. Luu, and K. V. Nguyen, "ViGoEmotions: A benchmark dataset for fine-grained emotion detection on Vietnamese texts," in *Proc. EACL*, vol. 1, 2026, pp. 2805–2831, doi: 10.18653/v1/2026.eacl-long.129.

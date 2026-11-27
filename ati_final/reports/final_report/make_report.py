@@ -477,7 +477,7 @@ BUL([
 # ============================================================================ 2 Background
 H1("2  Background and Related Work")
 H2("2.1  Dataset Paper and Prior Results")
-P("Tran et al. [1] built ViGoEmotions from an existing Vietnamese dataset and 53,890 newly crawled comments, "
+P("Hung et al. [1] built ViGoEmotions from an existing Vietnamese dataset and 53,890 newly crawled comments, "
   "filtered for duplicates, off-topic content and spam. Large language models (Gemini Flash, Llama 3 and Gemma) "
   "proposed labels under a written guideline, and three human annotators reviewed them; the final label set is "
   "the annotators' intersection or majority. Average pairwise Cohen's κ rose from about 0.4 in early rounds to "
@@ -501,13 +501,14 @@ P("**Linear bag-of-n-grams.** TF-IDF features with one-vs-rest logistic regressi
 H2("2.3  Related Studies on the Research Question")
 P("Yang [3] compared rank-based (RCut), proportion-based (PCut) and score-based (SCut) thresholding for text "
   "categorisation and found that the choice of strategy changes results considerably, with per-category score "
-  "thresholds tuned on held-out data being effective but sensitive to rare categories. Fan and Lin [4] studied "
-  "per-label threshold selection for multi-label classification and showed that thresholds tuned for labels with "
-  "few positives can overfit, proposing safeguards for such labels. Lipton et al. [5] analysed the threshold that "
-  "maximises F1 and showed that it depends on the attainable F1 of the classifier, so a single default such as 0.5 "
-  "is rarely optimal for F1. Pillai et al. [6] studied threshold optimisation for multi-label classifiers under "
-  "macro- and micro-averaged F-measures, comparing one global threshold with label-specific thresholds, and "
-  "Alotaibi and Flach [14] framed multi-label thresholding as a cost-sensitive decision per label.")
+  "thresholds tuned on held-out data being effective but unreliable for rare categories, for which Yang proposed "
+  "the fbr fallback. Fan and Lin [4] studied per-label threshold selection by cross-validation for multi-label "
+  "classification and analysed why the fbr heuristic helps labels with very few positive examples, whose tuned "
+  "thresholds are otherwise unreliable. Lipton et al. [5] analysed the threshold that maximises F1 and showed that "
+  "it depends on the attainable F1 of the classifier (for calibrated probabilities it is half the optimal F1), so a "
+  "single default such as 0.5 is rarely optimal for F1. Pillai et al. [6] studied the optimisation of class-specific "
+  "thresholds for F-measures in multi-label classifiers, including the micro-averaged F measure and the risk of "
+  "overfitting, and Alotaibi and Flach [14] studied multi-label thresholding for cost-sensitive classification.")
 P("Our study differs in three ways: it isolates the decision rule by decoding one set of saved probabilities "
   "three ways, it fixes the grid, tie rule and data boundary before evaluation, and it measures whether gains "
   "survive test resampling and retraining, which single-run comparisons cannot show. It is, to our knowledge, "
@@ -933,7 +934,7 @@ P("We asked whether one decision threshold of 0.5 is optimal for 28 imbalanced e
 # ============================================================================ references
 H1("References")
 REFS = [
-    "H. Q. Tran, N. T. Pham, S. T. Luu, and K. V. Nguyen, “ViGoEmotions: A benchmark dataset for fine-grained "
+    "T. Q. Hung, P. T. Nam, S. T. Luu, and K. V. Nguyen, “ViGoEmotions: A benchmark dataset for fine-grained "
     "emotion detection on Vietnamese texts,” in Proc. 19th Conf. Eur. Chapter Assoc. Comput. Linguistics (EACL), "
     "vol. 1, 2026, pp. 2805–2831, doi: 10.18653/v1/2026.eacl-long.129.",
     "D. Demszky, D. Movshovitz-Attias, J. Ko, A. Cowen, G. Nemade, and S. Ravi, “GoEmotions: A dataset of "
@@ -942,21 +943,25 @@ REFS = [
     "Y. Yang, “A study of thresholding strategies for text categorization,” in Proc. 24th Annu. Int. ACM SIGIR "
     "Conf. Res. Develop. Inf. Retrieval, 2001, pp. 137–145, doi: 10.1145/383952.383975.",
     "R.-E. Fan and C.-J. Lin, “A study on threshold selection for multi-label classification,” Dept. Comput. Sci. "
-    "Inf. Eng., National Taiwan Univ., Taipei, Taiwan, Tech. Rep., 2007.",
+    "Inf. Eng., National Taiwan Univ., Taipei, Taiwan, Tech. Rep., 2007. [Online]. Available: "
+    "https://www.csie.ntu.edu.tw/~cjlin/papers/threshold.pdf",
     "Z. C. Lipton, C. Elkan, and B. Naryanaswamy, “Optimal thresholding of classifiers to maximize F1 measure,” in "
-    "Machine Learning and Knowledge Discovery in Databases (ECML PKDD), LNCS, vol. 8725, 2014, pp. 225–239, "
+    "Machine Learning and Knowledge Discovery in Databases (ECML PKDD), Nancy, France, LNCS, vol. 8725, 2014, "
+    "pp. 225–239, "
     "doi: 10.1007/978-3-662-44851-9_15.",
     "I. Pillai, G. Fumera, and F. Roli, “Threshold optimisation for multi-label classifiers,” Pattern Recognit., "
     "vol. 46, no. 7, pp. 2055–2065, Jul. 2013, doi: 10.1016/j.patcog.2013.01.012.",
-    "F. Pedregosa et al., “Scikit-learn: Machine learning in Python,” J. Mach. Learn. Res., vol. 12, "
-    "pp. 2825–2830, 2011.",
+    "F. Pedregosa et al., “Scikit-learn: Machine learning in Python,” J. Mach. Learn. Res., vol. 12, no. 85, "
+    "pp. 2825–2830, 2011. [Online]. Available: https://jmlr.org/papers/v12/pedregosa11a.html",
     "S. Hochreiter and J. Schmidhuber, “Long short-term memory,” Neural Comput., vol. 9, no. 8, pp. 1735–1780, "
     "1997, doi: 10.1162/neco.1997.9.8.1735.",
     "A. Graves and J. Schmidhuber, “Framewise phoneme classification with bidirectional LSTM and other neural "
     "network architectures,” Neural Netw., vol. 18, no. 5–6, pp. 602–610, 2005, doi: 10.1016/j.neunet.2005.06.042.",
     "J. Devlin, M.-W. Chang, K. Lee, and K. Toutanova, “BERT: Pre-training of deep bidirectional transformers for "
-    "language understanding,” in Proc. NAACL-HLT, Minneapolis, MN, USA, 2019, pp. 4171–4186.",
-    "Y. Liu et al., “RoBERTa: A robustly optimized BERT pretraining approach,” arXiv:1907.11692, 2019.",
+    "language understanding,” in Proc. NAACL-HLT, Minneapolis, MN, USA, 2019, pp. 4171–4186, "
+    "doi: 10.18653/v1/N19-1423.",
+    "Y. Liu et al., “RoBERTa: A robustly optimized BERT pretraining approach,” arXiv:1907.11692, 2019. "
+    "[Online]. Available: https://arxiv.org/abs/1907.11692",
     "D. Q. Nguyen and A. T. Nguyen, “PhoBERT: Pre-trained language models for Vietnamese,” in Findings Assoc. "
     "Comput. Linguistics: EMNLP 2020, 2020, pp. 1037–1042, doi: 10.18653/v1/2020.findings-emnlp.92.",
     "T. Vu, D. Q. Nguyen, D. Q. Nguyen, M. Dras, and M. Johnson, “VnCoreNLP: A Vietnamese natural language "
@@ -964,19 +969,22 @@ REFS = [
     "doi: 10.18653/v1/N18-5012.",
     "R. Alotaibi and P. Flach, “Multi-label thresholding for cost-sensitive classification,” Neurocomputing, "
     "vol. 436, pp. 232–247, May 2021, doi: 10.1016/j.neucom.2020.12.004.",
-    "UIT NLP Group, “uitnlp/vigoemotions,” Hugging Face Datasets, 2026. [Online]. Available: "
-    "https://huggingface.co/datasets/uitnlp/vigoemotions (accessed Oct. 1, 2026).",
+    "The UIT Natural Language Processing Group, “ViGoEmotions (uitnlp/vigoemotions),” Hugging Face Datasets, 2026. "
+    "[Online]. Available: https://huggingface.co/datasets/uitnlp/vigoemotions (accessed Nov. 27, 2026).",
     "I. Loshchilov and F. Hutter, “Decoupled weight decay regularization,” in Proc. Int. Conf. Learn. "
-    "Representations (ICLR), 2019.",
+    "Representations (ICLR), New Orleans, LA, USA, 2019. [Online]. Available: "
+    "https://openreview.net/forum?id=Bkg6RiCqY7",
     "A. Paszke et al., “PyTorch: An imperative style, high-performance deep learning library,” in Adv. Neural Inf. "
-    "Process. Syst. (NeurIPS), vol. 32, 2019, pp. 8024–8035.",
+    "Process. Syst. (NeurIPS), vol. 32, 2019. [Online]. Available: https://papers.nips.cc/paper_files/paper/2019/"
+    "hash/bdbca288fee7f92f2bfa9f7012727740-Abstract.html",
     "T. Wolf et al., “Transformers: State-of-the-art natural language processing,” in Proc. Conf. Empirical "
     "Methods Natural Lang. Process.: System Demonstrations (EMNLP), 2020, pp. 38–45, "
     "doi: 10.18653/v1/2020.emnlp-demos.6.",
     "B. Efron and R. J. Tibshirani, An Introduction to the Bootstrap. New York, NY, USA: Chapman & Hall, 1993.",
     "T. Berg-Kirkpatrick, D. Burkett, and D. Klein, “An empirical investigation of statistical significance in "
     "NLP,” in Proc. Joint Conf. Empirical Methods Natural Lang. Process. Comput. Natural Lang. Learn. "
-    "(EMNLP-CoNLL), 2012, pp. 995–1005.",
+    "(EMNLP-CoNLL), Jeju Island, Korea, 2012, pp. 995–1005. [Online]. Available: "
+    "https://aclanthology.org/D12-1091/",
 ]
 for i, ref in enumerate(REFS, 1):
     P(f"[{i}]\t{ref}", "Reference")
