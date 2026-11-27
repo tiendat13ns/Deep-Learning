@@ -364,7 +364,8 @@ def replace_in_paragraph(p_el, old, new):
 
 
 COVER = {
-    "[PROJECT TITLE]": "Is a Single 0.5 Threshold Enough? Decision-Threshold Calibration for Multi-Label Vietnamese Emotion Recognition on ViGoEmotions",
+    "[PROJECT TITLE]": "Global or Per-Label? A Frozen-Protocol Study of Decision Thresholds for Imbalanced "
+                       "Fine-Grained Emotion Recognition in Vietnamese",
     "Project [P00]  ·  Group [G00]  ·  Class [CLASS CODE]": "Project P02  ·  Group G03  ·  Class 62FIT4ATI-CLC02",
     "Hanoi, [Month YYYY]": "Hanoi, November 2026",
 }
@@ -545,7 +546,8 @@ P(f"{F('dist')} shows the number of positive training comments per label. We spl
   f"(relief has {val_pos[list(calib['labels']).index('relief')]}). A per-label threshold is therefore fitted on a "
   "few dozen to a few hundred positive examples.")
 figure(FIG / "fig_label_distribution.png", "dist",
-       "Positive training comments per label, shaded by frequency tier. Dotted lines mark the tier boundaries.")
+       "How many training comments carry each of the 28 labels; the bar fill gives the frequency tier and the "
+       "dotted lines the tier cut-offs (750 and 1,000).")
 H2("3.3  Leakage and Shortcut Risks; Split Protocol")
 P("We use the official split of [1] and store its comment ids in ~splits/~. Every evaluation script checks that "
   "prediction files list exactly these ids in this order and that train, validation and test do not share an id. "
@@ -1019,7 +1021,8 @@ for line in [
     "# Seeds: 42 (all Midterm runs), 43 and 44 (RQ1 robustness). Split ids: splits/. On Windows set PYTHONIOENCODING=utf-8.",
 ]:
     P(line, "Code")
-H1("Appendix B  Member Contributions")
+H1("Appendix B  Member Contributions", page_break=True)
+P("All three members agree with this table; the group representative (submitter) is marked with an asterisk.")
 table("contrib", "Contribution of each member.", [
     ["Student ID", "Full name", "Main tasks", "%"],
     ["2301140051", "Nguyễn Quốc Khanh*", "Outputs and evaluation: metrics (src/metrics.py), result tables, "
@@ -1041,7 +1044,7 @@ H1("Appendix C  Use of Generative AI Tools")
 P("We used one AI coding assistant throughout the project. The group chose the design of the study around the "
   "research question of the brief (models, data protocol, thresholds, seeds, scope), ran the experiments on its own machine, "
   "reviewed the outputs and decided what to report. The assistant was used for the tasks below.")
-AI_TOOL = "Claude Code (Anthropic), Claude Opus models, 2026"
+AI_TOOL = "Claude Code (Anthropic), Claude Opus models (incl. Claude Opus 5.5)"
 table("ai", "Generative AI tools used in this project.", [
     ["Tool", "Purpose", "Sections or files affected"],
     [AI_TOOL, "Programming assistant: writing, debugging and testing analysis and training code and notebooks "
@@ -1052,8 +1055,9 @@ table("ai", "Generative AI tools used in this project.", [
     [AI_TOOL, "Writing assistant: drafting figures and text, language editing and formatting on the template",
      "Sections 1–7, appendices, figures"],
 ], [3.6, 7.6, 4.8], align=["left"] * 3, size=10,
-      note="The group remains responsible for every claim, number and citation. All numbers are produced by the "
-           "submitted code from the saved predictions.")
+      note="Every number in this report is produced by the submitted code from the saved predictions, and every "
+           "reference was checked against its DOI record or the publisher's page. The group remains responsible "
+           "for every claim, number and citation.")
 H1("Appendix D  Per-Label Results", page_break=True)
 lrow = [["Label", "Tier", "Train pos.", "Val pos.", "τ^{*}_{k}", "F1 fixed", "F1 global", "F1 per-label", "AP"]]
 plm = pd.read_csv(RQ1 / "tables" / "per_label_metrics.csv")

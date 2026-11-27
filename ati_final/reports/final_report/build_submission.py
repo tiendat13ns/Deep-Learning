@@ -5,7 +5,7 @@ Writes ../submission/62FIT4ATI-CLC02_G03_P02/ (outside ati_final, git-ignored) w
     slides/<PREFIX>_midterm_slides.pdf
     code/   README, requirements, notebooks, src, tests, configs, splits, results/{tables, figures,
             predictions, preds, rq1, error_cases, environment.md}, report scripts
-    report/<PREFIX>_report.docx   (the colour-figure version)
+    report/<PREFIX>_report.docx   (the black-and-white-figure version)
 Then checks: required files present, no cache/checkpoint/data/secret files, total size, and that no
 comment text from the local dataset copy appears in any text file (needs data/*.csv locally).
 """
@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]            # ati_final
 PREFIX = "62FIT4ATI-CLC02_G03_P02"
 DEST = ROOT.parent / "submission" / PREFIX
-REPORT = ROOT / "reports" / "final_report" / f"{PREFIX}_report_color.docx"
+REPORT = ROOT / "reports" / "final_report" / f"{PREFIX}_report.docx"
 SLIDES = ROOT / "slides" / f"{PREFIX}_midterm_slides.pdf"
 
 CODE = {  # destination (relative to code/) -> source (relative to ati_final), files or folders

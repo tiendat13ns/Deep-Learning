@@ -39,7 +39,7 @@ Answer to RQ1: 0.5 is not optimal; a single validation-tuned threshold is better
 | `configs/` | Hyper-parameters of every experiment (one JSON per run) and the RQ1 protocol (`rq1_thresholds.json`) |
 | `splits/` | Comment ids of train / val / test (16,531 / 2,066 / 2,067) and `label_tiers.json` (head / mid / tail, from training counts) |
 | `results/tables/` | Result tables (CSV) and per-run training cost (`*_cost.json`, `model_cost.csv`) |
-| `results/figures/` | Midterm analysis figures; `midterm_slides/` the figures of the Midterm slides (in the repository: `slides/assets/`); `final_report_color/` and `final_report_bw/` the figures of the Final report (colour and black-and-white versions) |
+| `results/figures/` | Midterm analysis figures; `midterm_slides/` the figures of the Midterm slides (in the repository: `slides/assets/`); `final_report_bw/` the figures of the Final report as submitted (black and white) and `final_report_color/` a colour version of the same figures |
 | `results/predictions/` | Per-comment labels and probabilities of every run as CSV; `rq1_*.csv` add `pred_fixed`, `pred_global`, `pred_per_label` and `label_cardinality` (label order in `labels.json`) |
 | `results/preds/` | The same predictions as `.npz`, read by the notebooks |
 | `results/rq1/` | Frozen thresholds (`calibration.json`), RQ1 tables and figures, decoded predictions, the extra seeds (`seeds/`) and the error audit (`error_analysis/`: case ids, probabilities and paraphrased notes) |
@@ -94,9 +94,9 @@ python -m unittest discover -s tests
 # 4. CSV predictions, report figures and the report (the report build needs Microsoft Word on Windows
 #    and ATI_Final_Report_Template.docx placed next to this README)
 python -m src.export_predictions
-python reports/final_report/make_figures.py --style color
-python reports/final_report/make_report.py --style color
-powershell -File reports/final_report/update_fields.ps1 reports/final_report/62FIT4ATI-CLC02_G03_P02_report_color.docx
+python reports/final_report/make_figures.py
+python reports/final_report/make_report.py
+powershell -File reports/final_report/update_fields.ps1 reports/final_report/62FIT4ATI-CLC02_G03_P02_report.docx
 ```
 
 The other four PhoBERT runs of the Midterm ablation (emoji kept or converted, plain or square-root-weighted BCE, 6 or 12 epochs) use the same command with the arguments in `configs/phobert_*.json`. The error audit's case sample is drawn with seed 42 before any text is read; `python -m src.show_cases --cases results/rq1/error_analysis/cases.csv --group <group>` prints those comments on screen to read them locally and never saves them.
@@ -115,7 +115,11 @@ The other four PhoBERT runs of the Midterm ablation (emoji kept or converted, pl
 | Table 9 (validation-to-test gap) | notebooks `06`, `07` | `results/rq1/tables/generalization_gaps.csv`, `seed_mean_std.csv` |
 | Tables 10–13 (error audit) | notebook `07` | `results/rq1/error_analysis/error_counts.csv`, `confused_pairs.csv`, `cause_summary.csv`, `cases.csv`, `annotations.csv` |
 | Table 16 (per-label results) | notebook `06` | `results/rq1/tables/per_label_comparison.csv`, `per_label_metrics.csv` |
-| Figures 1–7 | `reports/final_report/make_figures.py` | `results/figures/final_report_color/` (inputs: `label_distribution.csv` from notebook `01`; `seed_results.csv`, `seed_threshold_stability.csv`, `seed_gain_transfer.csv`, `decision_flips.csv`, `cardinality_errors.csv` from notebook `07`) |
+| Figures 1–7 | `reports/final_report/make_figures.py` | `results/figures/final_report_bw/` as in the report (colour copies in `final_report_color/`); inputs: `label_distribution.csv` from notebook `01`; `seed_results.csv`, `seed_threshold_stability.csv`, `seed_gain_transfer.csv`, `decision_flips.csv`, `cardinality_errors.csv` from notebook `07` |
+
+## Checkpoints
+
+The fine-tuned PhoBERT checkpoints (`data/ckpt/*.pt`, about 540 MB each, 3.8 GB for the seven runs) are not included, as the submission guide asks. They are not needed to reproduce the report: every table and figure is computed from the saved validation and test probabilities in `results/preds/` (copies in `results/predictions/`). To recreate a checkpoint, run the training command of that run in `configs/phobert_*.json`; GPU kernels are not bit-for-bit deterministic, so a retrained model can differ slightly from the saved predictions.
 
 ## Reproducibility
 
