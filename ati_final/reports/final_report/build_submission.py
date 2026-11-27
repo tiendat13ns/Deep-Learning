@@ -53,8 +53,28 @@ def ignore(_dir, names):
     return [n for n in names if n in SKIP_DIRS or Path(n).suffix in FORBIDDEN_EXT or n.startswith("~$")]
 
 
+def locked_files(folder):
+    """Files open in another program (e.g. the report in Word); checked before anything is deleted."""
+    out = []
+    for p in folder.rglob("*"):
+        if not p.is_file():
+            continue
+        if p.name.startswith("~$"):  # Office lock file: the document next to it is open
+            out.append(p)
+            continue
+        try:
+            p.rename(p)  # renaming in place fails on Windows while another process holds the file
+        except OSError:
+            out.append(p)
+    return out
+
+
 def build():
     if DEST.exists():
+        busy = locked_files(DEST)
+        if busy:
+            raise SystemExit("Close these files first (nothing was deleted):\n  " +
+                             "\n  ".join(str(p.relative_to(DEST)) for p in busy))
         shutil.rmtree(DEST)
     (DEST / "slides").mkdir(parents=True)
     (DEST / "report").mkdir()
@@ -152,3 +172,5 @@ if __name__ == "__main__":
             mb = (sum(q.stat().st_size for q in p.rglob("*") if q.is_file()) if p.is_dir() else p.stat().st_size) / 1e6
             print(f"  {top}/{p.name}{'/' if p.is_dir() else ''}  ({n} files, {mb:.1f} MB)")
     print("PROBLEMS:" if problems else "all checks passed", *problems, sep="\n  ")
+    if problems:
+        raise SystemExit(1)

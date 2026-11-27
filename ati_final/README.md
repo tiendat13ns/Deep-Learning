@@ -35,7 +35,7 @@ Answer to RQ1: 0.5 is not optimal; a single validation-tuned threshold is better
 | Path | Content |
 |---|---|
 | `notebooks/` | Executed notebooks, outputs kept: `01` dataset analysis · `02` TF-IDF + LR · `03` BiLSTM · `04` PhoBERT results and merged table · `05` Midterm questions 1–5 and error analysis · `06` RQ1 threshold calibration and evaluation · `07` RQ1 bootstrap, three seeds and error audit |
-| `src/` | Data loading (`data.py`), preprocessing, VnCoreNLP segmentation, metrics, PhoBERT training (`train_phobert.py`), threshold calibration (`thresholds.py`, `analyze_thresholds.py`), RQ1 robustness and error audit (`rq1_audit.py`), CSV export of predictions (`export_predictions.py`), local case viewer (`show_cases.py`) |
+| `src/` | Data loading (`data.py`), preprocessing, VnCoreNLP segmentation, metrics, PhoBERT training (`train_phobert.py`), threshold calibration (`thresholds.py`, `analyze_thresholds.py`), RQ1 robustness and error audit (`rq1_audit.py`), CSV export of predictions (`export_predictions.py`), inference timing (`measure_inference.py`), local case viewer (`show_cases.py`) |
 | `configs/` | Hyper-parameters of every experiment (one JSON per run) and the RQ1 protocol (`rq1_thresholds.json`) |
 | `splits/` | Comment ids of train / val / test (16,531 / 2,066 / 2,067) and `label_tiers.json` (head / mid / tail, from training counts) |
 | `results/tables/` | Result tables (CSV) and per-run training cost (`*_cost.json`, `model_cost.csv`) |
@@ -94,6 +94,7 @@ python -m unittest discover -s tests
 # 4. CSV predictions, report figures and the report (the report build needs Microsoft Word on Windows
 #    and ATI_Final_Report_Template.docx placed next to this README)
 python -m src.export_predictions
+python -m src.measure_inference          # test-set inference times (report Table 4); needs data/ckpt/phobert_text_pw_sqrt_ep12_best.pt
 python reports/final_report/make_figures.py
 python reports/final_report/make_report.py
 powershell -File reports/final_report/update_fields.ps1 reports/final_report/62FIT4ATI-CLC02_G03_P02_report.docx
@@ -107,7 +108,7 @@ The other four PhoBERT runs of the Midterm ablation (emoji kept or converted, pl
 |---|---|---|
 | Table 2 (dataset statistics) | notebook `01`; report script (cardinality from `splits/` labels) | `results/tables/text_length.csv`, `informal_features.csv` |
 | Table 3 (training configuration) | – | `configs/*.json` |
-| Table 4 (compute cost) | training runs | `results/tables/model_cost.csv`, `results/tables/*_cost.json` |
+| Table 4 (compute cost) | training runs; `src/measure_inference.py` | `results/tables/model_cost.csv`, `results/tables/*_cost.json`, `results/tables/inference_time.csv` |
 | Table 5 (Midterm baselines) | notebook `04` | `results/tables/baseline_results.csv` |
 | Table 6 (RQ1, 3 seeds) | notebook `07` | `results/rq1/tables/seed_mean_std.csv`, `seed_results.csv` |
 | Table 7 (paired differences, bootstrap) | notebook `07` | `results/rq1/tables/seed_macro_f1_deltas.csv`, `bootstrap_deltas.csv` |

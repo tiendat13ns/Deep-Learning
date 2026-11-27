@@ -1,0 +1,5 @@
+model,device,n_comments,seconds,note,ms_per_comment
+TF-IDF + LR,CPU,2067,0.24029,vectorise + predict_proba; selected configuration refitted,0.11625
+BiLSTM,NVIDIA GeForce RTX 3060 Laptop GPU,2067,0.203277,"tokenise + forward pass; same architecture and vocabulary (5128 tokens), fresh weights",0.098344
+PhoBERT-base,NVIDIA GeForce RTX 3060 Laptop GPU,2067,0.973123,"tokenise + forward pass from cached word segmentation; saved checkpoint, max |p - saved p| = 0.0e+00",0.47079
+RQ1 threshold decoding,CPU,2067,6.1e-05,apply 28 frozen thresholds to saved probabilities,2.9e-05

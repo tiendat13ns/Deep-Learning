@@ -75,6 +75,7 @@ carderr = pd.read_csv(EA / "cardinality_errors.csv")
 causes = pd.read_csv(EA / "cause_summary.csv", index_col=0)
 ann = pd.read_csv(EA / "annotations.csv", dtype=str, keep_default_na=False)
 defens = pd.read_csv(EA / "defensible_by_group.csv", index_col=0)
+inf = pd.read_csv(TAB / "inference_time.csv").set_index("model")
 q5 = pd.read_csv(TAB / "q5_summary.csv")
 q5 = q5[q5.model.isin(["PhoBERT", "PhoBERT (BCE thường)"])].reset_index(drop=True)  # row 0 selected, row 1 plain BCE
 assert q5.model.tolist() == ["PhoBERT", "PhoBERT (BCE thường)"]
@@ -316,14 +317,14 @@ def table(key, title, rows, widths, align=None, size=10, note=None, header_rows=
             for li, line in enumerate(str(cell).split("\n")):
                 p = new_p("TableText", align=align[ci_] if ri >= header_rows else ("left" if ci_ == 0 else "center"),
                           keep_next=keep and ri < len(rows) - 1)
-                add_runs(p, line, size=size, bold=(ri < header_rows))
+                add_runs(p, line, bold=(ri < header_rows))  # template Table Text style (11 pt); size kept for API
                 tc.append(p)
             tr.append(tc)
         tbl.append(tr)
     put(tbl)
     if note:
         p = new_p("TableText", align="left")
-        add_runs(p, note, size=9)
+        add_runs(p, note)
         put(p)
     sp = new_p()  # breathing space after the table
     sp_ppr = sp.find(qn("w:pPr"))
@@ -370,7 +371,7 @@ COVER = {
     "Hanoi, [Month YYYY]": "Hanoi, November 2026",
 }
 # The group representative (submitter) is marked with *, as the template asks.
-MEMBERS = [("Nguyễn Quốc Khanh*", "2301140051"), ("Đinh Tiến Đạt", "2301140022"), ("Nguyễn Duy Anh", "2301140006")]
+MEMBERS = [("Nguyễn Quốc Khanh", "2301140051"), ("Đinh Tiến Đạt*", "2301140022"), ("Nguyễn Duy Anh", "2301140006")]
 for p_el in body.iter(qn("w:p")):
     for old, new in COVER.items():
         replace_in_paragraph(p_el, old, new)
@@ -492,10 +493,11 @@ P("The authors fine-tuned eight Transformer encoders and sequence-to-sequence mo
   f"Midterm PhoBERT-base reached {f4(base.loc[MAIN, 'test_macro_f1'])} Macro-F1 at 0.5; the setups differ "
   "(model version, preprocessing, loss weighting, learning rate), so the numbers are not directly comparable.")
 H2("2.2  Model Families")
-P("**Linear bag-of-n-grams.** TF-IDF features with one-vs-rest logistic regression [7] are a fast, strong "
-  "baseline for short texts and need no GPU. **Recurrent networks.** A bidirectional LSTM [8], [9] reads the "
-  "comment in both directions and pools the hidden states; it learns its own embeddings from the training set. "
-  "**Pre-trained Transformers.** BERT [10] introduced masked-language-model pre-training of Transformer encoders; "
+P("**Linear bag-of-n-grams.** TF-IDF term weighting [21] with one-vs-rest logistic regression [22], implemented in "
+  "scikit-learn [7], is a fast, strong baseline for short texts and needs no GPU. **Recurrent networks.** A "
+  "bidirectional LSTM [8], [9] reads the comment in both directions and pools the hidden states; it learns its own "
+  "embeddings from the training set. **Pre-trained Transformers.** The Transformer [23] replaced recurrence with "
+  "self-attention; BERT [10] introduced masked-language-model pre-training of Transformer encoders; "
   "RoBERTa [11] refined its training recipe. PhoBERT [12] is a RoBERTa model pre-trained on 20 GB of "
   "word-segmented Vietnamese text and expects input segmented by VnCoreNLP [13]. We fine-tune "
   "PhoBERT-base with a 28-way sigmoid output layer, so each label is an independent binary decision.")
@@ -533,7 +535,7 @@ P(f"We downloaded the corpus from its gated Hugging Face page [15] after accepti
   f"and neutral). {T('data')} summarises the three official splits; label cardinality is counted from the "
   "multi-hot vectors, and the emoji and teencode rates come from our regular-expression flags.")
 table("data", "Dataset statistics per split (official split of [1]).", data_rows,
-      [2.2, 1.9, 1.7, 1.4, 1.4, 1.4, 1.4, 1.7, 1.5, 1.7], size=9.5)
+      [2.1, 2.1, 1.5, 1.3, 1.3, 1.3, 1.3, 1.6, 1.5, 2.1], size=9.5)
 P("The splits are similar in every respect that matters here: about 1.9 labels per comment, about four fifths "
   "of comments with one or two labels and fewer than 4% with four or more. The ≥4 group of the test set contains only "
   f"{int((Ys['test'].sum(1) >= 4).sum())} comments, so results for it are noisy.")
@@ -567,7 +569,7 @@ H1("4  Methods and Experimental Protocol")
 H2("4.1  Preprocessing Pipeline")
 P("All models receive the same normalised text: HTML entities are unescaped, line-break tags become spaces, "
   "Unicode is normalised to NFC and whitespace is collapsed. Emojis, teencode and punctuation are kept. For PhoBERT "
-  "two more steps follow: each emoji is replaced by its English name with the ~emoji~ package (PhoBERT's vocabulary "
+  "two more steps follow: each emoji is replaced by its English name with the ~emoji~ package [24] (PhoBERT's vocabulary "
   "maps every emoji to the unknown token), and the text is word-segmented with VnCoreNLP [13]. Sequences are "
   f"truncated at 128 sub-word tokens, which affects {pct(0.0027, 2)} of training comments; "
   f"{pct(costs[42]['unk_rate'], 2)} of tokens are unknown. No step depends on the label and none is applied only "
@@ -587,7 +589,7 @@ table("train", "Training configuration of the Midterm models (selected settings)
      "100 tokens", "≤ 30 (patience 4)", "64", "1e-3", f"{cost.loc['bilstm', 'n_params'] / 1e6:.2f} M"],
     ["PhoBERT-base", "vinai/phobert-base @ 01daacda [12], sigmoid head, √-weighted BCE", "128 tokens",
      "≤ 12 (patience 3)", "16", "2e-5", f"{cost.loc[MAIN, 'n_params'] / 1e6:.1f} M"],
-], [2.4, 6.0, 1.8, 2.2, 1.2, 1.2, 1.4], align=["left", "left", "center", "center", "center", "center", "center"],
+], [2.3, 5.2, 1.8, 2.1, 1.5, 1.3, 1.8], align=["left", "left", "center", "center", "center", "center", "center"],
       size=9.5)
 H2("4.3  Evaluation Metrics")
 P("Let ~y~_{ik} ∈ {0, 1} be the gold label and ŷ_{ik} the prediction for comment ~i~ and label ~k~, with ~N~ "
@@ -637,19 +639,31 @@ P(f"**Statistics.** For seed 42 we run a paired bootstrap over test comments [19
 H2("4.5  Compute Budget")
 P(f"All training ran on one NVIDIA RTX 3060 Laptop GPU (6 GB) under Windows with Python 3.12, PyTorch 2.14.1 + "
   f"CUDA 12.6 and Transformers 5.17.0; threshold calibration, evaluation and all analyses run on the CPU from saved "
-  f"probabilities. {T('compute')} lists the cost per run. All GPU training in this project took about "
-  f"{gpu_seconds / 3600:.1f} hours.")
-table("compute", "Compute cost per run (GPU training time excludes data loading and segmentation).", [
-    ["Run", "Hardware", "Epochs run (best)", "Training time", "Peak GPU memory"],
-    ["TF-IDF + LR", "CPU", "–", f"{cost.loc['tfidf_lr', 'train_seconds']:.1f} s", "–"],
-    ["BiLSTM", "RTX 3060 Laptop", "early-stopped", f"{cost.loc['bilstm', 'train_seconds']:.0f} s", "–"],
+  f"probabilities. {T('compute')} lists the cost per run, including the time to score the 2,067 test comments "
+  f"(median of repeated runs, measured by src/measure_inference.py). All GPU training in this project took about "
+  f"{gpu_seconds / 3600:.1f} hours, while inference is cheap: PhoBERT scores the whole test set in "
+  f"{inf.loc['PhoBERT-base', 'seconds']:.2f} s ({inf.loc['PhoBERT-base', 'ms_per_comment']:.2f} ms per comment), and "
+  f"applying the 28 frozen thresholds takes {inf.loc['RQ1 threshold decoding', 'seconds'] * 1000:.2f} ms, so the "
+  "choice of decoder costs nothing at inference time.")
+fmt_inf = lambda k: f"{inf.loc[k, 'seconds']:.2f} s"
+table("compute", "Compute cost per run. Training time excludes data loading and segmentation; inference covers "
+      "the 2,067 test comments.", [
+    ["Run", "Hardware", "Epochs run (best)", "Training time", "Peak GPU memory", "Test inference"],
+    ["TF-IDF + LR", "CPU", "–", f"{cost.loc['tfidf_lr', 'train_seconds']:.1f} s", "–", fmt_inf("TF-IDF + LR")],
+    ["BiLSTM", "RTX 3060 Laptop", "early-stopped", f"{cost.loc['bilstm', 'train_seconds']:.0f} s", "–",
+     fmt_inf("BiLSTM")],
     *[[f"PhoBERT-base, seed {s}", "RTX 3060 Laptop", f"{costs[s]['epochs_run']} ({costs[s]['best_epoch']})",
        f"{(cost.loc[MAIN, 'train_seconds'] if s == 42 else costs[s]['train_seconds']) / 60:.1f} min",
-       f"{costs[s]['peak_gpu_gb']:.2f} GB"] for s in (42, 43, 44)],
-    ["Calibration + evaluation (per seed)", "CPU", "–", "< 10 s", "–"],
-    ["Paired bootstrap, 10,000 resamples", "CPU", "–", "≈ 12 s", "–"],
-], [5.2, 3.0, 2.8, 2.6, 2.6], size=9.5,
-      note="The seed-42 time is the corrected value recorded in the Midterm (the raw wall clock included a laptop sleep).")
+       f"{costs[s]['peak_gpu_gb']:.2f} GB", fmt_inf("PhoBERT-base") if s == 42 else "as seed 42"]
+      for s in (42, 43, 44)],
+    ["Calibration + evaluation (per seed)", "CPU", "–", "< 10 s", "–",
+     f"{inf.loc['RQ1 threshold decoding', 'seconds'] * 1000:.2f} ms"],
+    ["Paired bootstrap, 10,000 resamples", "CPU", "–", "≈ 12 s", "–", "–"],
+], [4.6, 2.8, 2.2, 2.0, 2.0, 2.2],
+      note="The seed-42 training time is the corrected value recorded in the Midterm (the raw wall clock included a "
+           "laptop sleep). PhoBERT inference starts from the cached word segmentation and reproduces the saved test "
+           "probabilities exactly; the BiLSTM was timed with its architecture and vocabulary because its weights were "
+           "not saved. Seeds 43 and 44 share the seed-42 architecture and were not timed separately.")
 
 # ============================================================================ 5 Results
 H1("5  Results")
@@ -701,13 +715,13 @@ P(f"**Are the differences real?** {T('deltas')} pairs the decoders within each s
   f"negative), its mean {s4(sdelta.loc['mean', 'per_label - global'])} is smaller than its standard deviation, and "
   f"per-label thresholds win in only {pct(bt('per_label - global').share_resamples_a_better, 0)} of bootstrap "
   "resamples, close to a coin flip.")
-drow = [["Comparison (Macro-F1)", "Seed 42", "Seed 43", "Seed 44", "Mean ± std", "Bootstrap 95% CI (seed 42)", "Resamples won"]]
+drow = [["Comparison (Macro-F1)", "Seed 42", "Seed 43", "Seed 44", "Mean ± std", "Bootstrap 95% CI (seed 42)", "Share won"]]
 for c in ("global - fixed", "per_label - fixed", "per_label - global"):
     b = bt(c)
     drow.append([c.replace("per_label", "per-label").replace(" - ", " − "), s4(sdelta.loc["42", c]), s4(sdelta.loc["43", c]),
                  s4(sdelta.loc["44", c]), f"{s4(sdelta.loc['mean', c])} ± {f4(sdelta.loc['std', c])}",
                  f"[{s4(b.ci95_low)}, {s4(b.ci95_high)}]", pct(b.share_resamples_a_better, 0)])
-table("deltas", "Paired test Macro-F1 differences between decoders.", drow, [3.6, 1.5, 1.5, 1.5, 2.6, 3.4, 1.9], size=9.5)
+table("deltas", "Paired test Macro-F1 differences between decoders. Share won: fraction of the 10,000 bootstrap resamples in which the first decoder scores higher.", drow, [3.0, 1.95, 1.95, 1.95, 2.6, 3.5, 2.0], size=9.5)
 P(f"**Frequency tiers.** {F('tiers')} breaks Macro-F1 down by tier. The hypothesis expected the largest per-label "
   f"gain on tail labels; the data show the opposite. Per-label thresholds help most on **head** labels "
   f"({tier42('per_label', 'head'):.3f} versus {tier42('global', 'head'):.3f} for global in seed 42; bootstrap "
@@ -866,7 +880,7 @@ P(f"Four findings stand out. (1) **Every miss introduced by tuning is a real err
   f"the rest (grief, sadness). {T('examples')} gives representative cases.")
 EX = [("2411", "grief", "FN introduced by tuning"), ("tik018661", "annoyance", "FP introduced by tuning"),
       ("1493", "sadness", "FN left after tuning"), ("6107", "remorse", "FP left after tuning"),
-      ("18288", "", "|Y| ≥ 4"), ("you001290", "gratitude", "FN left after tuning")]
+      ("18288", "", "|Y| ≥ 4")]  # the template asks for three to five failure examples
 cases = pd.read_csv(EA / "cases.csv", dtype=str, keep_default_na=False)
 PARA = {
     "2411": "A short cry of regret over losing a partner.",
@@ -891,7 +905,7 @@ for sid, lab, grp in EX:
     xrow.append([f"{grp}\n{sid}", PARA[sid], r.true_labels.replace("; ", ", "),
                  (r.pred_per_label.replace("; ", ", ") or "(none)") + focus, CAUSE[sid]])
 table("examples", "Representative failure cases (comments paraphrased in English; seed 42).", xrow,
-      [2.4, 3.8, 2.6, 3.6, 4.0], align=["left"] * 5, size=9)
+      [2.3, 3.4, 3.3, 3.5, 3.7], align=["left"] * 5, size=9)
 
 # ============================================================================ 7 Limitations, ethics, conclusion
 H1("7  Limitations, Ethics and Conclusion")
@@ -987,6 +1001,16 @@ REFS = [
     "NLP,” in Proc. Joint Conf. Empirical Methods Natural Lang. Process. Comput. Natural Lang. Learn. "
     "(EMNLP-CoNLL), Jeju Island, Korea, 2012, pp. 995–1005. [Online]. Available: "
     "https://aclanthology.org/D12-1091/",
+    # [21]-[24] are renumbered by order of first citation in renumber_citations() below
+    "G. Salton and C. Buckley, “Term-weighting approaches in automatic text retrieval,” Inf. Process. Manage., "
+    "vol. 24, no. 5, pp. 513–523, 1988, doi: 10.1016/0306-4573(88)90021-0.",
+    "D. R. Cox, “The regression analysis of binary sequences,” J. Roy. Statist. Soc. Ser. B, vol. 20, no. 2, "
+    "pp. 215–232, 1958, doi: 10.1111/j.2517-6161.1958.tb00292.x.",
+    "A. Vaswani et al., “Attention is all you need,” in Adv. Neural Inf. Process. Syst. (NIPS), vol. 30, 2017. "
+    "[Online]. Available: https://papers.nips.cc/paper_files/paper/2017/hash/"
+    "3f5ee243547dee91fbd053c1c4a845aa-Abstract.html",
+    "T. Kim and K. Wurster, “emoji: Emoji for Python,” version 2.16.0, Python package. [Online]. Available: "
+    "https://github.com/carpedm20/emoji (accessed Nov. 27, 2026).",
 ]
 for i, ref in enumerate(REFS, 1):
     P(f"[{i}]\t{ref}", "Reference")
@@ -1013,6 +1037,7 @@ for line in [
     "python -m src.train_phobert --emoji text --loss pw_sqrt --epochs 12 --patience 3 --seed 44 --name phobert_text_pw_sqrt_ep12_seed44",
     "python -m jupyter nbconvert --to notebook --execute --inplace notebooks/07_rq1_robustness_errors.ipynb",
     "python -m unittest discover -s tests          # 13 tests",
+    "python -m src.measure_inference               # test-set inference times (Table 4); needs the saved checkpoint",
     f"# all figures ({F('dist')}-{F('carderr')}) and this report",
     *([f"python reports/final_report/make_figures.py --style color && python reports/final_report/make_report.py --style color"]
       if STYLE == "color" else
@@ -1022,16 +1047,18 @@ for line in [
 ]:
     P(line, "Code")
 H1("Appendix B  Member Contributions", page_break=True)
-P("All three members agree with this table; the group representative (submitter) is marked with an asterisk.")
+P(f"{T('contrib')} lists the main tasks and the share of each member. All three members agree with this table; "
+  "the group representative (submitter) is marked with an asterisk.")
 table("contrib", "Contribution of each member.", [
     ["Student ID", "Full name", "Main tasks", "%"],
-    ["2301140051", "Nguyễn Quốc Khanh*", "Outputs and evaluation: metrics (src/metrics.py), result tables, "
-                                        "saved predictions and figures; RQ1 threshold calibration and frozen "
-                                        "evaluation (notebook 06, unit tests); Final report: Results; Midterm "
-                                        "presentation; submission package", "34"],
-    ["2301140022", "Đinh Tiến Đạt", "Running the notebooks and models: TF-IDF + LR, BiLSTM and PhoBERT training "
-                                   "(notebooks 02–04); RQ1 extra seeds and bootstrap (notebook 07); Final report: "
-                                   "Methods, Limitations and Conclusion; reproducibility (README, configs)", "33"],
+    ["2301140022", "Đinh Tiến Đạt*", "Running the notebooks and models: TF-IDF + LR, BiLSTM and PhoBERT training "
+                                    "(notebooks 02–04); RQ1 extra seeds and bootstrap (notebook 07); Final report: "
+                                    "Methods, Limitations and Conclusion; reproducibility (README, configs); "
+                                    "submission package", "34"],
+    ["2301140051", "Nguyễn Quốc Khanh", "Outputs and evaluation: metrics (src/metrics.py), result tables, "
+                                       "saved predictions and figures; RQ1 threshold calibration and frozen "
+                                       "evaluation (notebook 06, unit tests); Final report: Results; Midterm "
+                                       "presentation", "33"],
     ["2301140006", "Nguyễn Duy Anh", "Research: dataset paper, related work and references; dataset analysis (EDA, "
                                     "notebook 01) and Midterm questions (notebook 05); RQ1 error audit (notebook 07); "
                                     "Final report: Introduction, Background, Error Analysis; Midterm report and slides",
@@ -1043,7 +1070,7 @@ table("contrib", "Contribution of each member.", [
 H1("Appendix C  Use of Generative AI Tools")
 P("We used one AI coding assistant throughout the project. The group chose the design of the study around the "
   "research question of the brief (models, data protocol, thresholds, seeds, scope), ran the experiments on its own machine, "
-  "reviewed the outputs and decided what to report. The assistant was used for the tasks below.")
+  f"reviewed the outputs and decided what to report. {T('ai')} lists what the assistant was used for.")
 AI_TOOL = "Claude Code (Anthropic), Claude Opus models (incl. Claude Opus 5.5)"
 table("ai", "Generative AI tools used in this project.", [
     ["Tool", "Purpose", "Sections or files affected"],
@@ -1071,7 +1098,44 @@ for lab in dist.sort_values("train", ascending=False).index:
                  f3(ap[lab])])
 table("perlabel", "Per-label test F1 of the three decoders and the per-label thresholds (seed 42; global τ^{*} = "
       f"{calib['global_threshold']:.3f}). Best F1 per label in bold; AP is threshold-free.", lrow,
-      [3.0, 1.2, 1.6, 1.4, 1.4, 1.6, 1.6, 1.9, 1.3], size=9)
+      [3.2, 1.2, 1.6, 1.4, 1.4, 1.6, 1.6, 1.9, 1.3], size=9)
+
+# ============================================================================ citation numbering
+CITE = re.compile(r"\[(\d+)\](?:(\s*[–-]\s*)\[(\d+)\])?")
+
+
+def renumber_citations():
+    """Number references in order of first citation (IEEE) and reorder the reference list to match."""
+    refs = [p for p in body.iter(qn("w:p")) if style_of(p) == "Reference"]
+    order, ranges = [], []
+    for p in body.iter(qn("w:p")):  # document order, tables included
+        if style_of(p) == "Reference":
+            continue
+        for m in CITE.finditer(text_of(p)):
+            a = int(m.group(1)); b = int(m.group(3)) if m.group(3) else a
+            if m.group(3):
+                ranges.append((a, b))
+            for k in range(a, b + 1):
+                if k not in order:
+                    order.append(k)
+    assert sorted(order) == list(range(1, len(refs) + 1)), ("cited vs listed", sorted(order), len(refs))
+    new = {old: i + 1 for i, old in enumerate(order)}
+    for a, b in ranges:  # a range like [3]–[6] must stay contiguous
+        assert [new[k] for k in range(a, b + 1)] == list(range(new[a], new[b] + 1)), (a, b)
+    for t in body.iter(qn("w:t")):
+        if t.text and "[" in t.text:
+            t.text = re.sub(r"\[(\d+)\]", lambda m: f"[{new[int(m.group(1))]}]" if int(m.group(1)) in new else m.group(0),
+                            t.text)
+    anchor = refs[0].getprevious()
+    for p in refs:
+        p.getparent().remove(p)
+    for p in sorted(refs, key=lambda p: int(re.match(r"\[(\d+)\]", text_of(p)).group(1)), reverse=True):
+        anchor.addnext(p)
+    return new
+
+
+renumbered = renumber_citations()
+print("citations renumbered:", {k: v for k, v in renumbered.items() if k != v})
 
 # ============================================================================ checks and save
 assert _next["Table"] == len(TABLE_KEYS) and _next["Figure"] == len(FIG_KEYS), _next
